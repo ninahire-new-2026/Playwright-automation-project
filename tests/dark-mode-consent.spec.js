@@ -16,7 +16,13 @@ async function acceptConsentAndSetLightMode(page, newScientist, assertConsentSta
   });
 
   await newScientist.acceptConsent();
-  await expect(newScientist.consentModal).toHaveCount(0);
+  if (consentLabel.toLowerCase() === 'accept') {
+    await expect(newScientist.consentModal, 'The UK consent overlay should be removed after Accept.')
+      .toHaveCount(0);
+  } else {
+    await expect(newScientist.consentModal, 'The regional consent banner should be hidden after Got it.')
+      .toBeHidden();
+  }
 
   await newScientist.switchToLightMode();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -27,8 +33,13 @@ async function acceptConsentAndSetLightMode(page, newScientist, assertConsentSta
   await expect.poll(() => newScientist.getStoredThemePreference()).toBe('light');
 
   if (assertConsentStaysDismissed) {
-    await expect(newScientist.consentModal, 'The consent banner should remain dismissed after refresh.')
-      .toHaveCount(0);
+    if (consentLabel.toLowerCase() === 'accept') {
+      await expect(newScientist.consentModal, 'The UK consent overlay should remain removed after refresh.')
+        .toHaveCount(0);
+    } else {
+      await expect(newScientist.consentModal, 'The regional consent banner should remain hidden after refresh.')
+        .toBeHidden();
+    }
   }
 }
 
