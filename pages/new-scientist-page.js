@@ -15,7 +15,7 @@ class NewScientistPage {
       .filter({ hasText: /We and our partners (process, store|use cookies)/i })
       .filter({ has: this.consentButton })
       .last();
-    this.consentModal = ukConsentModal.or(alternateConsentModal).last();
+    this.consentModal = ukConsentModal.or(alternateConsentModal).first();
 
     this.appearanceSwitch = page
       .getByRole('switch')
