@@ -42,6 +42,8 @@ test.describe('analytics-consent1', () => {
   });
 
   test('checks the immediate GA4 hit after Accept', async ({ page }) => {
+    test.skip(Boolean(process.env.CI), 'The live iNews consent banner is geolocation-dependent in CI.');
+
     const inews = new InewsPage(page);
     try {
       const pageViewRequest = inews.waitForPageViewRequest({ timeout: 30_000 });
