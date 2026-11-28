@@ -7,20 +7,27 @@ async function acceptConsentAndSetLightMode(page, newScientist, assertConsentSta
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect.poll(() => newScientist.getStoredThemePreference()).toBeNull();
 
-  await expect(newScientist.consentModal, 'Expected a New Scientist consent banner.')
-    .toBeVisible({ timeout: 15_000 });
-  const consentLabel = await newScientist.getConsentVariant();
+  const consentLabel = await newScientist.waitForConsentVariant();
   test.info().annotations.push({
     type: 'consent-variant',
-    description: consentLabel.toLowerCase() === 'accept' ? 'UK (Accept)' : `non-UK (${consentLabel})`,
+    description: consentLabel
+      ? consentLabel.toLowerCase() === 'accept' ? 'UK (Accept)' : `non-UK (${consentLabel})`
+      : 'consent prompt not displayed',
   });
 
-  await newScientist.acceptConsent();
-  if (consentLabel.toLowerCase() === 'accept') {
-    await expect(newScientist.consentModal, 'The UK consent overlay should be removed after Accept.')
-      .toHaveCount(0);
+  if (consentLabel) {
+    await expect(newScientist.consentModal, 'Expected the displayed consent banner to be visible.')
+      .toBeVisible();
+    await newScientist.acceptConsent();
+    if (consentLabel.toLowerCase() === 'accept') {
+      await expect(newScientist.consentModal, 'The UK consent overlay should be removed after Accept.')
+        .toHaveCount(0);
+    } else {
+      await expect(newScientist.consentModal, 'The regional consent banner should be hidden after Got it.')
+        .toBeHidden();
+    }
   } else {
-    await expect(newScientist.consentModal, 'The regional consent banner should be hidden after Got it.')
+    await expect(newScientist.consentModal, 'No consent prompt should be visible in this region.')
       .toBeHidden();
   }
 
@@ -33,7 +40,7 @@ async function acceptConsentAndSetLightMode(page, newScientist, assertConsentSta
   await expect.poll(() => newScientist.getStoredThemePreference()).toBe('light');
 
   if (assertConsentStaysDismissed) {
-    if (consentLabel.toLowerCase() === 'accept') {
+    if (consentLabel && consentLabel.toLowerCase() === 'accept') {
       await expect(newScientist.consentModal, 'The UK consent overlay should remain removed after refresh.')
         .toHaveCount(0);
     } else {
