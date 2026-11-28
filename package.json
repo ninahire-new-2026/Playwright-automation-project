@@ -1,0 +1,15 @@
+{
+  "name": "inews-playwright-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Playwright test automation scaffold for the iNews take-home assignment",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.1"
+  }
+}
