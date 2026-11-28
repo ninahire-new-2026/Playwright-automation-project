@@ -46,6 +46,18 @@ class NewScientistPage {
     return (await this.consentButton.innerText()).trim();
   }
 
+  async waitForConsentVariant(timeout = 15_000) {
+    try {
+      await this.consentButton.waitFor({ state: 'visible', timeout });
+      return await this.getConsentVariant();
+    } catch (error) {
+      if (error.name === 'TimeoutError') {
+        return null;
+      }
+      throw error;
+    }
+  }
+
   async acceptConsent() {
     await this.consentButton.click();
   }
