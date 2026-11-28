@@ -1,11 +1,8 @@
 const { test, expect } = require('@playwright/test');
 const { NewScientistPage } = require('../pages/new-scientist-page');
 
-async function acceptConsentAndSetLightMode(page, newScientist, assertConsentStaysDismissed) {
+async function acceptConsent(page, newScientist) {
   await newScientist.navigate();
-
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect.poll(() => newScientist.getStoredThemePreference()).toBeNull();
 
   const consentLabel = await newScientist.waitForConsentVariant();
   test.info().annotations.push({
@@ -31,33 +28,48 @@ async function acceptConsentAndSetLightMode(page, newScientist, assertConsentSta
       .toBeHidden();
   }
 
+  return consentLabel;
+}
+
+async function switchToLightMode(page, newScientist) {
   await newScientist.switchToLightMode();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect.poll(() => newScientist.getStoredThemePreference()).toBe('light');
+}
 
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await expect.poll(() => newScientist.getStoredThemePreference()).toBe('light');
-
-  if (assertConsentStaysDismissed) {
-    if (consentLabel && consentLabel.toLowerCase() === 'accept') {
-      await expect(newScientist.consentModal, 'The UK consent overlay should remain removed after refresh.')
-        .toHaveCount(0);
-    } else {
-      await expect(newScientist.consentModal, 'The regional consent banner should remain hidden after refresh.')
-        .toBeHidden();
-    }
+async function expectConsentDismissedAfterRefresh(newScientist, consentLabel) {
+  if (consentLabel && consentLabel.toLowerCase() === 'accept') {
+    await expect(newScientist.consentModal, 'The UK consent overlay should remain removed after refresh.')
+      .toHaveCount(0);
+  } else {
+    await expect(newScientist.consentModal, 'The regional consent banner should remain hidden after refresh.')
+      .toBeHidden();
   }
 }
 
 test.describe('New Scientist dark mode and consent', () => {
+  test('uses the dark OS preference before consent', async ({ page }) => {
+    const newScientist = new NewScientistPage(page);
+    await newScientist.navigate();
+
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expect.poll(() => newScientist.getStoredThemePreference()).toBeNull();
+  });
+
   test('accepts consent and switches to light mode', async ({ page }) => {
     const newScientist = new NewScientistPage(page);
-    await acceptConsentAndSetLightMode(page, newScientist, false);
+    await acceptConsent(page, newScientist);
+    await switchToLightMode(page, newScientist);
   });
 
   test('keeps light mode and accepted consent after refresh', async ({ page }) => {
     const newScientist = new NewScientistPage(page);
-    await acceptConsentAndSetLightMode(page, newScientist, true);
+    const consentLabel = await acceptConsent(page, newScientist);
+    await switchToLightMode(page, newScientist);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await expect.poll(() => newScientist.getStoredThemePreference()).toBe('light');
+    await expectConsentDismissedAfterRefresh(newScientist, consentLabel);
   });
 });
